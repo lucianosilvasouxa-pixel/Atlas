@@ -1,0 +1,11 @@
+{
+  "name": "Atlas — Assistente pessoal",
+  "short_name": "Atlas",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d18",
+  "theme_color": "#090d18",
+  "lang": "pt-BR",
+  "description": "Assistente pessoal com IA e casa conectada.",
+  "icons": []
+}

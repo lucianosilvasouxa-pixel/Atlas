@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18"><meta name="description" content="Atlas — seu assistente pessoal com inteligência artificial e casa conectada.">
+<link rel="manifest" href="/manifest.json"><title>Atlas — Assistente pessoal</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111a2b;--line:#26334b;--muted:#93a2ba;--blue:#6d8dff;--text:#edf2ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#24335c 0,transparent 48%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;background:#090d18ed;backdrop-filter:blur(16px);z-index:3}
+.brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:750;letter-spacing:.3px}.orb{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d9e2ff,#7894ff 35%,#364ac0 72%);box-shadow:0 0 25px #6687ff77}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}.dot{width:8px;height:8px;border-radius:50%;background:#d39a48}.dot.ok{background:#48cf98}
+main{max-width:1050px;margin:auto;padding:25px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px}
+.panel{background:#101827dd;border:1px solid var(--line);border-radius:18px;overflow:hidden}.chat{min-height:calc(100vh - 125px);display:flex;flex-direction:column}
+.welcome{padding:38px 24px 18px;text-align:center}.welcome .orb{width:62px;height:62px;margin:0 auto 18px}.welcome h1{font-size:28px;margin:0 0 8px}.welcome p{color:var(--muted);margin:0}
+#messages{padding:10px 18px 20px;display:flex;flex-direction:column;gap:13px;flex:1;overflow:auto;max-height:calc(100vh - 310px)}
+.msg{max-width:88%;padding:12px 15px;border-radius:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:#30477f}.assistant{align-self:flex-start;background:#1a263a;border:1px solid #2b3b56}.error{color:#ffb7b7}
+.composer{padding:14px;border-top:1px solid var(--line);display:flex;gap:9px;align-items:flex-end}.composer textarea{flex:1;resize:none;min-height:48px;max-height:130px;background:#0b1220;border:1px solid var(--line);border-radius:14px;color:var(--text);padding:13px;font:inherit;outline:none}.composer textarea:focus{border-color:var(--blue)}
+button{border:0;border-radius:12px;background:#344c91;color:white;padding:12px 15px;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.mic{background:#202d46}.side{padding:17px}.side h2{font-size:15px;margin:0 0 13px}.side p,.hint{font-size:12px;color:var(--muted);line-height:1.5}.device{padding:12px 0;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}.device small{display:block;color:var(--muted);margin-top:3px}.toggle{padding:8px 10px;font-size:12px;white-space:nowrap}.secondary{background:#202d46}.section{margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:12px}.chat{min-height:calc(100dvh - 94px)}.side{order:2}.welcome{padding-top:25px}#messages{max-height:none;min-height:220px}.msg{max-width:94%}header{padding:0 15px}}
+</style></head>
+<body>
+<header><div class="brand"><span class="orb"></span> ATLAS</div><div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Conectando...</span></div></header>
+<main>
+<section class="panel chat">
+<div class="welcome"><div class="orb"></div><h1>Olá. Eu sou Atlas.</h1><p>Seu assistente pessoal. Como posso ajudar?</p></div>
+<div id="messages" aria-live="polite"></div>
+<form class="composer" id="chatForm"><button type="button" class="mic" id="micBtn" title="Falar">🎙</button><textarea id="prompt" rows="1" placeholder="Escreva ou fale com Atlas..."></textarea><button id="sendBtn">Enviar</button></form>
+</section>
+<aside class="panel side">
+<h2>Casa conectada</h2><p id="haStatus">Verificando conexão com Home Assistant...</p><div id="devices"><p class="hint">Os dispositivos aparecerão aqui quando a integração estiver configurada.</p></div>
+<div class="section"><h2>Voz e ativação</h2><button class="secondary" id="wakeBtn" style="width:100%">Ativar escuta “Atlas”</button><p class="hint" id="voiceHint">A voz depende do suporte do navegador. A ativação por palavra-chave é experimental e funciona somente enquanto esta página estiver aberta.</p></div>
+<div class="section"><h2>Instalar</h2><button class="secondary" id="installBtn" style="width:100%" hidden>Instalar Atlas</button><p class="hint">No navegador do celular, use “Adicionar à tela inicial” para criar um atalho em formato de aplicativo.</p></div>
+</aside></main>
+<script>
+const $=id=>document.getElementById(id), history=[];
+function add(text,role,extra=""){const el=document.createElement("div");el.className="msg "+role+(extra?" "+extra:"");el.textContent=text;$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;return el}
+async function refreshStatus(){try{const s=await fetch("/api/status").then(r=>r.json());$("statusDot").classList.toggle("ok",s.aiConfigured);$("statusText").textContent=s.aiConfigured?"Atlas pronto":"Configure a IA no servidor";$("haStatus").textContent=s.homeAssistantConfigured?"Home Assistant conectado":"Home Assistant ainda não configurado";}catch{$("statusText").textContent="Servidor indisponível"}}
+async function loadDevices(){try{const r=await fetch("/api/devices"),data=await r.json();if(!r.ok)throw Error(data.error);$("haStatus").textContent="Conectado · "+data.length+" dispositivo(s)";$("devices").innerHTML="";data.forEach(d=>{const row=document.createElement("div");row.className="device";const info=document.createElement("div");info.innerHTML="";const name=document.createElement("strong");name.textContent=d.name;const state=document.createElement("small");state.textContent=d.state;info.append(name,state);const btn=document.createElement("button");btn.className="toggle "+(d.state==="on"?"":"secondary");btn.textContent=d.state==="on"?"Desligar":"Ligar";btn.onclick=()=>deviceAction(d);row.append(info,btn);$("devices").append(row)});}catch(e){$("haStatus").textContent=e.message;$("devices").innerHTML='<p class="hint">Confira as variáveis de conexão do Home Assistant no servidor.</p>'}}
+async function deviceAction(d){const service=d.state==="on"?"turn_off":"turn_on";try{const r=await fetch("/api/devices/"+d.domain+"/"+service,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({entity_id:d.entity_id})});const data=await r.json();if(!r.ok)throw Error(data.error);await loadDevices();add("Comando enviado para "+d.name+".","assistant")}catch(e){add("Não consegui controlar o dispositivo: "+e.message,"assistant","error")}}
+$("chatForm").onsubmit=async e=>{e.preventDefault();const message=$("prompt").value.trim();if(!message)return;$("prompt").value="";add(message,"user");const wait=add("Pensando...","assistant");$("sendBtn").disabled=true;try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,history})});const data=await r.json();if(!r.ok)throw Error(data.error);wait.textContent=data.reply;history.push({role:"user",text:message},{role:"assistant",text:data.reply});speak(data.reply)}catch(err){wait.textContent=err.message;wait.classList.add("error")}finally{$("sendBtn").disabled=false}};
+function speak(text){if(!("speechSynthesis"in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="pt-BR";u.rate=1;speechSynthesis.speak(u)}
+let recognition=null,listening=false;
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang="pt-BR";recognition.continuous=true;recognition.interimResults=false;recognition.onresult=e=>{const phrase=e.results[e.results.length-1][0].transcript.trim();if(listening&&/\batlas\b/i.test(phrase)){const command=phrase.replace(/\batlas\b/i,"").trim();if(command){$("prompt").value=command;$("chatForm").requestSubmit()}else speak("Estou ouvindo.")}else if(!listening){$("prompt").value=phrase;$("chatForm").requestSubmit()}};recognition.onerror=()=>{if(listening){try{recognition.start()}catch{}}};recognition.onend=()=>{if(listening){try{recognition.start()}catch{}}}}
+$("micBtn").onclick=()=>{if(!recognition)return alert("Este navegador não oferece reconhecimento de voz. Tente Chrome.");listening=false;try{recognition.stop()}catch{}recognition.onresult=e=>{const phrase=e.results[e.results.length-1][0].transcript.trim();$("prompt").value=phrase;$("chatForm").requestSubmit()};try{recognition.start()}catch{}};
+$("wakeBtn").onclick=()=>{if(!recognition)return alert("Este navegador não oferece reconhecimento de voz. Tente Chrome.");listening=!listening;$("wakeBtn").textContent=listening?"Parar escuta “Atlas”":"Ativar escuta “Atlas”";if(listening){recognition.onresult=e=>{const phrase=e.results[e.results.length-1][0].transcript.trim();if(/\batlas\b/i.test(phrase)){const command=phrase.replace(/\batlas\b/i,"").trim();if(command){$("prompt").value=command;$("chatForm").requestSubmit()}else speak("Estou ouvindo.")}};try{recognition.start()}catch{}}else{try{recognition.stop()}catch{}}};
+let installPrompt;$("installBtn").onclick=async()=>{if(installPrompt){installPrompt.prompt();installPrompt=null}};window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").hidden=false});
+refreshStatus();loadDevices();setInterval(loadDevices,30000);
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+</script></body></html>
